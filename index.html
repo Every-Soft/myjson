@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>myJSON – JSON Formatter &amp; Validator</title>
+<meta name="description" content="Format, minify and validate JSON right in your browser. No upload, no account, works offline – your data never leaves your device.">
+<style>
+  :root{
+    --bg:#101820; --card:#182635; --card2:#1f3348; --text:#f2f5f7; --muted:#9fb3c8;
+    --orange:#f59e0b; --teal:#14b8a6; --border:#2b435c; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;max-width:880px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--teal));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#101820}
+  h1{font-size:24px;margin:0}
+  .tagline{color:var(--muted);font-size:14px;margin:2px 0 0}
+  select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:15px}
+  main{max-width:880px;margin:0 auto;padding:0 20px 32px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+  textarea{width:100%;min-height:340px;resize:vertical;background:#0c141d;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px;line-height:1.55;tab-size:2}
+  textarea:focus{outline:2px solid var(--teal);outline-offset:1px}
+  textarea::placeholder{color:var(--muted)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 18px;font-size:15px}
+  button:hover{filter:brightness(1.15)}
+  button.primary{background:var(--orange);color:#101820;font-weight:800;border-color:var(--orange)}
+  button.teal{background:var(--teal);color:#06231f;font-weight:800;border-color:var(--teal)}
+  button.danger{color:var(--danger)}
+  .options{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:14px;color:var(--muted);font-size:14px}
+  .options label{display:flex;gap:7px;align-items:center;cursor:pointer}
+  .options select{padding:6px 8px;font-size:14px}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+  .status{margin-top:14px;border-radius:10px;padding:12px 14px;font-size:14px;background:var(--card2);color:var(--muted);word-break:break-word}
+  .status.ok{color:var(--teal);border:1px solid var(--teal)}
+  .status.err{color:#fca5a5;border:1px solid var(--danger)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;text-align:center}
+  .stat{background:var(--card2);border-radius:12px;padding:14px}
+  .stat .num{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;word-break:break-word}
+  .stat .lbl{color:var(--muted);font-size:13px;margin-top:2px}
+  h2{font-size:17px;margin:0 0 12px}
+  footer{max-width:880px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:14px;text-align:center;display:grid;gap:8px}
+  footer a{color:var(--orange)}
+  .msg{min-height:20px;text-align:center;color:var(--teal);font-size:14px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">{ }</div>
+    <div>
+      <h1>myJSON</h1>
+      <p class="tagline" data-i18n="tagline">Format, minify and validate JSON – right here, nothing uploaded.</p>
+    </div>
+  </div>
+  <select id="lang" aria-label="Language">
+    <option value="en">English</option>
+    <option value="de">Deutsch</option>
+    <option value="es">Español</option>
+    <option value="fr">Français</option>
+    <option value="it">Italiano</option>
+    <option value="zh">中文</option>
+    <option value="hi">हिन्दी</option>
+    <option value="ru">Русский</option>
+  </select>
+</header>
+
+<main>
+  <section class="card">
+    <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="toolbar">
+      <button id="formatBtn" class="primary" data-i18n="format">Format</button>
+      <button id="minifyBtn" class="teal" data-i18n="minify">Minify</button>
+      <button id="validateBtn" data-i18n="validate">Validate</button>
+      <button id="copyBtn" data-i18n="copy">Copy</button>
+      <button id="downloadBtn" data-i18n="download">Download .json</button>
+      <button id="exampleBtn" data-i18n="example">Example</button>
+      <button id="clearBtn" class="danger" data-i18n="clear">Clear</button>
+    </div>
+    <div class="options">
+      <label><span data-i18n="indent">Indentation</span>
+        <select id="indent">
+          <option value="2">2</option>
+          <option value="4">4</option>
+          <option value="tab">Tab</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="sortKeys"><span data-i18n="sortKeys">Sort keys A–Z</span></label>
+    </div>
+    <div class="status" id="status" role="status"></div>
+    <p class="msg" id="msg"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="stats">Statistics</h2>
+    <div class="stats">
+      <div class="stat"><div class="num" id="statSize">0 B</div><div class="lbl" data-i18n="size">Size</div></div>
+      <div class="stat"><div class="num" id="statLines">0</div><div class="lbl" data-i18n="lines">Lines</div></div>
+      <div class="stat"><div class="num" id="statKeys">–</div><div class="lbl" data-i18n="keys">Keys</div></div>
+      <div class="stat"><div class="num" id="statDepth">–</div><div class="lbl" data-i18n="depth">Depth</div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div><span data-i18n="free">Free little tool by Every-Soft. No account, works offline, your JSON never leaves your browser.</span></div>
+  <div><a href="https://www.paypal.me/MLehnen611" target="_blank" rel="noopener" data-i18n="donate">Support Every-Soft via PayPal</a> · MIT License</div>
+</footer>
+
+<script>
+"use strict";
+const I18N = {
+  en:{tagline:"Format, minify and validate JSON – right here, nothing uploaded.",format:"Format",minify:"Minify",validate:"Validate",copy:"Copy",download:"Download .json",example:"Example",clear:"Clear",indent:"Indentation",sortKeys:"Sort keys A–Z",stats:"Statistics",size:"Size",lines:"Lines",keys:"Keys",depth:"Depth",placeholder:"Paste your JSON here…",empty:"Paste some JSON, or load the example.",valid:"✓ Valid JSON.",invalid:"✗ Invalid JSON",atLineCol:"line {line}, column {col}",copied:"Copied to clipboard.",copyFailed:"Copy failed – select the text and copy it manually.",downloaded:"Downloaded as data.json.",formatted:"Formatted.",minified:"Minified.",nothing:"Nothing to copy yet.",free:"Free little tool by Every-Soft. No account, works offline, your JSON never leaves your browser.",donate:"Support Every-Soft via PayPal"},
+  de:{tagline:"JSON formatieren, minifizieren und prüfen – direkt hier, ohne Upload.",format:"Formatieren",minify:"Minifizieren",validate:"Prüfen",copy:"Kopieren",download:"Als .json herunterladen",example:"Beispiel",clear:"Leeren",indent:"Einrückung",sortKeys:"Schlüssel sortieren A–Z",stats:"Statistik",size:"Größe",lines:"Zeilen",keys:"Schlüssel",depth:"Tiefe",placeholder:"JSON hier einfügen…",empty:"Füge JSON ein oder lade das Beispiel.",valid:"✓ Gültiges JSON.",invalid:"✗ Ungültiges JSON",atLineCol:"Zeile {line}, Spalte {col}",copied:"In Zwischenablage kopiert.",copyFailed:"Kopieren fehlgeschlagen – Text markieren und manuell kopieren.",downloaded:"Als data.json heruntergeladen.",formatted:"Formatiert.",minified:"Minifiziert.",nothing:"Noch nichts zu kopieren.",free:"Kostenloses kleines Tool von Every-Soft. Kein Konto, funktioniert offline, dein JSON verlässt deinen Browser nicht.",donate:"Every-Soft per PayPal unterstützen"},
+  es:{tagline:"Formatea, minifica y valida JSON – aquí mismo, sin subir nada.",format:"Formatear",minify:"Minificar",validate:"Validar",copy:"Copiar",download:"Descargar .json",example:"Ejemplo",clear:"Borrar",indent:"Sangría",sortKeys:"Ordenar claves A–Z",stats:"Estadísticas",size:"Tamaño",lines:"Líneas",keys:"Claves",depth:"Profundidad",placeholder:"Pega tu JSON aquí…",empty:"Pega un JSON o carga el ejemplo.",valid:"✓ JSON válido.",invalid:"✗ JSON no válido",atLineCol:"línea {line}, columna {col}",copied:"Copiado al portapapeles.",copyFailed:"No se pudo copiar: selecciona el texto y cópialo a mano.",downloaded:"Descargado como data.json.",formatted:"Formateado.",minified:"Minificado.",nothing:"Aún no hay nada que copiar.",free:"Pequeña herramienta gratuita de Every-Soft. Sin cuenta, funciona sin conexión, tu JSON nunca sale de tu navegador.",donate:"Apoyar a Every-Soft vía PayPal"},
+  fr:{tagline:"Formater, minifier et valider du JSON – ici même, sans envoi.",format:"Formater",minify:"Minifier",validate:"Valider",copy:"Copier",download:"Télécharger .json",example:"Exemple",clear:"Effacer",indent:"Indentation",sortKeys:"Trier les clés A–Z",stats:"Statistiques",size:"Taille",lines:"Lignes",keys:"Clés",depth:"Profondeur",placeholder:"Colle ton JSON ici…",empty:"Colle du JSON ou charge l'exemple.",valid:"✓ JSON valide.",invalid:"✗ JSON invalide",atLineCol:"ligne {line}, colonne {col}",copied:"Copié dans le presse-papiers.",copyFailed:"Copie impossible – sélectionne le texte et copie-le à la main.",downloaded:"Téléchargé sous le nom data.json.",formatted:"Formaté.",minified:"Minifié.",nothing:"Rien à copier pour l'instant.",free:"Petit outil gratuit d'Every-Soft. Sans compte, fonctionne hors ligne, ton JSON ne quitte jamais ton navigateur.",donate:"Soutenir Every-Soft via PayPal"},
+  it:{tagline:"Formatta, minifica e valida JSON – proprio qui, senza caricare nulla.",format:"Formatta",minify:"Minifica",validate:"Valida",copy:"Copia",download:"Scarica .json",example:"Esempio",clear:"Svuota",indent:"Rientro",sortKeys:"Ordina chiavi A–Z",stats:"Statistiche",size:"Dimensione",lines:"Righe",keys:"Chiavi",depth:"Profondità",placeholder:"Incolla qui il tuo JSON…",empty:"Incolla un JSON o carica l'esempio.",valid:"✓ JSON valido.",invalid:"✗ JSON non valido",atLineCol:"riga {line}, colonna {col}",copied:"Copiato negli appunti.",copyFailed:"Copia non riuscita: seleziona il testo e copialo a mano.",downloaded:"Scaricato come data.json.",formatted:"Formattato.",minified:"Minificato.",nothing:"Ancora nulla da copiare.",free:"Piccolo strumento gratuito di Every-Soft. Nessun account, funziona offline, il tuo JSON non lascia mai il browser.",donate:"Supporta Every-Soft via PayPal"},
+  zh:{tagline:"格式化、压缩和校验 JSON——就在这里，不上传任何内容。",format:"格式化",minify:"压缩",validate:"校验",copy:"复制",download:"下载 .json",example:"示例",clear:"清空",indent:"缩进",sortKeys:"按 A–Z 排序键",stats:"统计",size:"大小",lines:"行数",keys:"键数",depth:"深度",placeholder:"在此粘贴你的 JSON…",empty:"粘贴一些 JSON，或加载示例。",valid:"✓ JSON 有效。",invalid:"✗ JSON 无效",atLineCol:"第 {line} 行，第 {col} 列",copied:"已复制到剪贴板。",copyFailed:"复制失败——请选中文本手动复制。",downloaded:"已下载为 data.json。",formatted:"已格式化。",minified:"已压缩。",nothing:"还没有可复制的内容。",free:"Every-Soft 的免费小工具。无需账号，可离线使用，你的 JSON 永远不会离开浏览器。",donate:"通过 PayPal 支持 Every-Soft"},
+  hi:{tagline:"JSON को फ़ॉर्मेट, मिनिफ़ाई और जाँचें – यहीं, बिना कुछ अपलोड किए।",format:"फ़ॉर्मेट करें",minify:"मिनिफ़ाई करें",validate:"जाँचें",copy:"कॉपी करें",download:".json डाउनलोड करें",example:"उदाहरण",clear:"साफ़ करें",indent:"इंडेंट",sortKeys:"कुंजियाँ A–Z क्रम में",stats:"आँकड़े",size:"आकार",lines:"पंक्तियाँ",keys:"कुंजियाँ",depth:"गहराई",placeholder:"अपना JSON यहाँ चिपकाएँ…",empty:"कुछ JSON चिपकाएँ, या उदाहरण लोड करें।",valid:"✓ सही JSON।",invalid:"✗ ग़लत JSON",atLineCol:"पंक्ति {line}, कॉलम {col}",copied:"क्लिपबोर्ड पर कॉपी हो गया।",copyFailed:"कॉपी नहीं हो सका – टेक्स्ट चुनकर खुद कॉपी करें।",downloaded:"data.json के रूप में डाउनलोड हो गया।",formatted:"फ़ॉर्मेट हो गया।",minified:"मिनिफ़ाई हो गया।",nothing:"अभी कॉपी करने को कुछ नहीं है।",free:"Every-Soft का मुफ़्त छोटा टूल। कोई खाता नहीं, ऑफ़लाइन काम करता है, आपका JSON आपके ब्राउज़र से बाहर नहीं जाता।",donate:"PayPal से Every-Soft का समर्थन करें"},
+  ru:{tagline:"Форматируйте, минифицируйте и проверяйте JSON – прямо здесь, без загрузки.",format:"Форматировать",minify:"Минифицировать",validate:"Проверить",copy:"Копировать",download:"Скачать .json",example:"Пример",clear:"Очистить",indent:"Отступ",sortKeys:"Сортировать ключи A–Z",stats:"Статистика",size:"Размер",lines:"Строк",keys:"Ключей",depth:"Глубина",placeholder:"Вставьте ваш JSON сюда…",empty:"Вставьте JSON или загрузите пример.",valid:"✓ Корректный JSON.",invalid:"✗ Некорректный JSON",atLineCol:"строка {line}, столбец {col}",copied:"Скопировано в буфер обмена.",copyFailed:"Не удалось скопировать – выделите текст и скопируйте вручную.",downloaded:"Скачано как data.json.",formatted:"Отформатировано.",minified:"Минифицировано.",nothing:"Пока нечего копировать.",free:"Бесплатный маленький инструмент Every-Soft. Без аккаунта, работает офлайн, ваш JSON никогда не покидает браузер.",donate:"Поддержать Every-Soft через PayPal"}
+};
+const KEY = "myjson-v1";
+const $ = id => document.getElementById(id);
+const EXAMPLE = {
+  name: "myJSON",
+  version: 1,
+  free: true,
+  features: ["format", "minify", "validate"],
+  author: { name: "Every-Soft", donate: "https://www.paypal.me/MLehnen611" },
+  note: "Everything runs locally in your browser."
+};
+
+let settings = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && typeof s === "object") return Object.assign({lang:"en", indent:"2", sortKeys:false}, s);
+    }
+  }catch(e){}
+  return {lang:"en", indent:"2", sortKeys:false};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(settings)); }catch(e){} }
+function t(k){ return (I18N[settings.lang] || I18N.en)[k] || I18N.en[k] || k; }
+
+function applyLang(){
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $("lang").value = settings.lang;
+  $("input").placeholder = t("placeholder");
+  update(false);
+}
+function showMsg(text){ $("msg").textContent = text || ""; }
+
+// --- JSON helpers ---
+function sortDeep(value){
+  if(Array.isArray(value)) return value.map(sortDeep);
+  if(value && typeof value === "object"){
+    const out = {};
+    Object.keys(value).sort().forEach(k => { out[k] = sortDeep(value[k]); });
+    return out;
+  }
+  return value;
+}
+function countKeys(value){
+  if(Array.isArray(value)) return value.reduce((sum, v) => sum + countKeys(v), 0);
+  if(value && typeof value === "object"){
+    return Object.keys(value).length +
+      Object.values(value).reduce((sum, v) => sum + countKeys(v), 0);
+  }
+  return 0;
+}
+function depthOf(value){
+  if(Array.isArray(value)){
+    return value.length ? 1 + Math.max.apply(null, value.map(depthOf)) : 1;
+  }
+  if(value && typeof value === "object"){
+    const vals = Object.values(value);
+    return vals.length ? 1 + Math.max.apply(null, vals.map(depthOf)) : 1;
+  }
+  return 0;
+}
+function formatSize(bytes){
+  if(bytes < 1024) return bytes + " B";
+  if(bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+// Minimal JSON scanner that only locates the first syntax error.
+// Needed because some browsers report parse errors without any position.
+function findErrorIndex(text){
+  const n = text.length;
+  let i = 0;
+  function ws(){ while(i < n && (text[i] === " " || text[i] === "\t" || text[i] === "\n" || text[i] === "\r")) i++; }
+  function parseString(){
+    i++; // opening quote
+    while(i < n){
+      const c = text[i];
+      if(c === '"'){ i++; return; }
+      if(c === "\\"){
+        i++;
+        if(i >= n) throw i;
+        const e = text[i];
+        if(e === "u"){
+          for(let k = 1; k <= 4; k++){
+            if(i + k >= n || !/[0-9a-fA-F]/.test(text[i + k])) throw Math.min(i + k, n);
+          }
+          i += 5;
+        }else if('"\\/bfnrt'.indexOf(e) !== -1){
+          i++;
+        }else{
+          throw i;
+        }
+      }else if(c < " "){
+        throw i;
+      }else{
+        i++;
+      }
+    }
+    throw n;
+  }
+  function parseNumber(){
+    const re = /-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/y;
+    re.lastIndex = i;
+    const m = re.exec(text);
+    if(!m) throw i;
+    i += m[0].length;
+  }
+  function parseLiteral(word){
+    for(let k = 0; k < word.length; k++){
+      if(text[i + k] !== word[k]) throw Math.min(i + k, n);
+    }
+    i += word.length;
+  }
+  function parseObject(){
+    i++; // {
+    ws();
+    if(text[i] === "}"){ i++; return; }
+    for(;;){
+      ws();
+      if(text[i] !== '"') throw Math.min(i, n);
+      parseString();
+      ws();
+      if(text[i] !== ":") throw Math.min(i, n);
+      i++;
+      parseValue();
+      ws();
+      if(text[i] === ","){ i++; continue; }
+      if(text[i] === "}"){ i++; return; }
+      throw Math.min(i, n);
+    }
+  }
+  function parseArray(){
+    i++; // [
+    ws();
+    if(text[i] === "]"){ i++; return; }
+    for(;;){
+      parseValue();
+      ws();
+      if(text[i] === ","){ i++; continue; }
+      if(text[i] === "]"){ i++; return; }
+      throw Math.min(i, n);
+    }
+  }
+  function parseValue(){
+    ws();
+    if(i >= n) throw n;
+    const c = text[i];
+    if(c === "{") return parseObject();
+    if(c === "[") return parseArray();
+    if(c === '"') return parseString();
+    if(c === "t") return parseLiteral("true");
+    if(c === "f") return parseLiteral("false");
+    if(c === "n") return parseLiteral("null");
+    if(c === "-" || (c >= "0" && c <= "9")) return parseNumber();
+    throw i;
+  }
+  try{
+    parseValue();
+    ws();
+    if(i < n) throw i;
+    return null;
+  }catch(e){
+    return typeof e === "number" ? e : null;
+  }
+}
+
+// Turn a JSON.parse error into line/column.
+function errorInfo(text, err){
+  const message = String(err && err.message ? err.message : err);
+  let line = null, col = null, index = null;
+  let m = message.match(/line (\d+) column (\d+)/i);           // Firefox
+  if(m){ line = Number(m[1]); col = Number(m[2]); }
+  if(line === null){
+    m = message.match(/position (\d+)/i);                       // Chrome / Safari
+    if(m){
+      index = Number(m[1]);
+      const before = text.slice(0, index);
+      line = before.split("\n").length;
+      col = index - before.lastIndexOf("\n");
+    }
+  }
+  if(line === null){
+    index = findErrorIndex(text);
+    if(index !== null){
+      const before = text.slice(0, index);
+      line = before.split("\n").length;
+      col = index - before.lastIndexOf("\n");
+    }
+  }
+  if(line !== null && index === null){
+    const lines = text.split("\n");
+    index = 0;
+    for(let i = 0; i < line - 1 && i < lines.length; i++) index += lines[i].length + 1;
+    index += Math.max(0, col - 1);
+  }
+  return {message: message, line: line, col: col, index: index};
+}
+
+function parseInput(){
+  const text = $("input").value;
+  if(!text.trim()) return {empty:true};
+  try{
+    return {value: JSON.parse(text)};
+  }catch(err){
+    return {error: errorInfo(text, err)};
+  }
+}
+
+function update(jumpToError){
+  const text = $("input").value;
+  const status = $("status");
+  const result = parseInput();
+
+  const bytes = new TextEncoder().encode(text).length;
+  $("statSize").textContent = formatSize(bytes);
+  $("statLines").textContent = text ? text.split("\n").length : 0;
+
+  if(result.empty){
+    status.className = "status";
+    status.textContent = t("empty");
+    $("statKeys").textContent = "–";
+    $("statDepth").textContent = "–";
+    return result;
+  }
+  if(result.error){
+    const e = result.error;
+    status.className = "status err";
+    let where = "";
+    if(e.line !== null){
+      where = " (" + t("atLineCol").replace("{line}", e.line).replace("{col}", e.col) + ")";
+    }
+    status.textContent = t("invalid") + where + ": " + e.message;
+    $("statKeys").textContent = "–";
+    $("statDepth").textContent = "–";
+    if(jumpToError && e.index !== null){
+      const ta = $("input");
+      ta.focus();
+      const pos = Math.min(e.index, text.length);
+      ta.setSelectionRange(pos, Math.min(pos + 1, text.length));
+    }
+    return result;
+  }
+  status.className = "status ok";
+  status.textContent = t("valid");
+  try{
+    $("statKeys").textContent = countKeys(result.value);
+    $("statDepth").textContent = depthOf(result.value);
+  }catch(e){
+    $("statKeys").textContent = "–";
+    $("statDepth").textContent = "–";
+  }
+  return result;
+}
+
+function transform(mode){
+  const result = update(true);
+  if(result.empty || result.error){ showMsg(""); return; }
+  const value = settings.sortKeys ? sortDeep(result.value) : result.value;
+  if(mode === "minify"){
+    $("input").value = JSON.stringify(value);
+    showMsg(t("minified"));
+  }else{
+    const indent = settings.indent === "tab" ? "\t" : Number(settings.indent);
+    $("input").value = JSON.stringify(value, null, indent);
+    showMsg(t("formatted"));
+  }
+  update(false);
+}
+
+// --- Events ---
+let debounce = null;
+$("input").addEventListener("input", () => {
+  showMsg("");
+  clearTimeout(debounce);
+  debounce = setTimeout(() => update(false), 250);
+});
+$("formatBtn").addEventListener("click", () => transform("format"));
+$("minifyBtn").addEventListener("click", () => transform("minify"));
+$("validateBtn").addEventListener("click", () => { showMsg(""); update(true); });
+$("exampleBtn").addEventListener("click", () => {
+  const indent = settings.indent === "tab" ? "\t" : Number(settings.indent);
+  $("input").value = JSON.stringify(EXAMPLE, null, indent);
+  showMsg("");
+  update(false);
+});
+$("clearBtn").addEventListener("click", () => {
+  $("input").value = "";
+  showMsg("");
+  update(false);
+  $("input").focus();
+});
+$("copyBtn").addEventListener("click", async () => {
+  const text = $("input").value;
+  if(!text){ showMsg(t("nothing")); return; }
+  try{
+    await navigator.clipboard.writeText(text);
+    showMsg(t("copied"));
+  }catch(e){
+    const ta = $("input");
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(err){}
+    showMsg(ok ? t("copied") : t("copyFailed"));
+  }
+});
+$("downloadBtn").addEventListener("click", () => {
+  const text = $("input").value;
+  if(!text){ showMsg(t("nothing")); return; }
+  const blob = new Blob([text], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "data.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showMsg(t("downloaded"));
+});
+$("lang").addEventListener("change", e => {
+  settings.lang = e.target.value;
+  save();
+  applyLang();
+});
+$("indent").addEventListener("change", e => {
+  settings.indent = e.target.value;
+  save();
+});
+$("sortKeys").addEventListener("change", e => {
+  settings.sortKeys = e.target.checked;
+  save();
+});
+
+// --- Init ---
+$("indent").value = settings.indent;
+$("sortKeys").checked = !!settings.sortKeys;
+applyLang();
+</script>
+</body>
+</html>
